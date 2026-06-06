@@ -1,6 +1,7 @@
 package com.minimarket.security.config;
 
 import com.minimarket.security.filter.JwtAuthenticationFilter;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -44,6 +45,21 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 // Sin estado: no se crean ni usan sesiones HTTP (autenticacion por token).
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                // Respuestas JSON consistentes ante fallos de seguridad (sin exponer detalles internos):
+                //  - 401 cuando falta el token o es invalido (no autenticado)
+                //  - 403 cuando el usuario esta autenticado pero su rol no tiene permiso
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint((request, response, authEx) -> {
+                            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                            response.setContentType("application/json;charset=UTF-8");
+                            response.getWriter().write("{\"error\":\"No autenticado: token ausente o invalido\"}");
+                        })
+                        .accessDeniedHandler((request, response, deniedEx) -> {
+                            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                            response.setContentType("application/json;charset=UTF-8");
+                            response.getWriter().write("{\"error\":\"Acceso denegado: no cuenta con permisos para este recurso\"}");
+                        })
+                )
                 .authorizeHttpRequests(auth -> auth
                         // --- Rutas publicas ---
                         .requestMatchers("/api/auth/**").permitAll()   // registro y login

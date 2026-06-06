@@ -1,5 +1,6 @@
 package com.minimarket.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.util.Set;
 
@@ -12,7 +13,10 @@ public class Rol {
     @Column(nullable = false, unique = true)
     private String nombre;
 
+    // @JsonIgnore rompe el ciclo de serializacion Usuario <-> Rol (evita recursion
+    // infinita). El lado "duenno" de la relacion es Usuario.roles.
     @ManyToMany(mappedBy = "roles")
+    @JsonIgnore
     private Set<Usuario> usuarios;
 
     // Getters y Setters

@@ -1,5 +1,6 @@
 package com.minimarket.entity;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import java.util.Set;
 
@@ -13,6 +14,9 @@ public class Usuario {
     private String username;
 
     @Column(nullable = false)
+    // WRITE_ONLY: la password puede recibirse al crear, pero NUNCA se serializa
+    // en las respuestas (no se expone el hash por la API).
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String password;
 
     @ManyToMany(fetch = FetchType.EAGER)
